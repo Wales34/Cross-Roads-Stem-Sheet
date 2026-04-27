@@ -1,0 +1,716 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Stem Cheat Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Lora:wght@600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --navy: #2b4a7e;
+    --navy-mid: #3a5f9e;
+    --navy-light: #e8edf6;
+    --navy-pale: #f3f6fb;
+    --white: #ffffff;
+    --text: #1c2d4a;
+    --text-muted: #6b7fa3;
+    --border: #d0daea;
+    --red: #c0392b;
+    --red-light: #fdecea;
+    --amber: #b45309;
+    --amber-light: #fef3c7;
+    --amber-border: #fcd34d;
+    --teal: #0e7490;
+    --teal-light: #e0f2fe;
+    --teal-border: #7dd3fc;
+  }
+
+  body {
+    background: var(--navy-pale);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    padding: 2rem 1.25rem 4rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 2px solid var(--border);
+    position: relative;
+  }
+
+  header h1 {
+    font-family: 'Lora', serif;
+    font-size: clamp(1.8rem, 4vw, 2.6rem);
+    color: var(--navy);
+    letter-spacing: -0.01em;
+    margin-bottom: 0.3rem;
+  }
+
+  header p {
+    color: var(--text-muted);
+    font-size: 0.8rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    font-weight: 500;
+  }
+
+  .edit-mode-toggle {
+    position: absolute;
+    top: 0; right: 0;
+    background: var(--white);
+    border: 1.5px solid var(--border);
+    color: var(--text-muted);
+    padding: 0.45rem 1rem;
+    border-radius: 20px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-height: 38px;
+  }
+  .edit-mode-toggle:hover { border-color: var(--navy); color: var(--navy); }
+  .edit-mode-toggle.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+
+  .legend {
+    display: flex; gap: 0.75rem; justify-content: center;
+    flex-wrap: wrap; margin-bottom: 1.5rem;
+    font-size: 0.78rem; color: var(--text-muted); font-weight: 500;
+  }
+  .legend span { display: flex; align-items: center; gap: 0.4rem; }
+
+  .tag {
+    font-size: 0.68rem; padding: 3px 8px; border-radius: 5px;
+    font-weight: 700; letter-spacing: 0.02em; white-space: nowrap;
+  }
+  .tag-sub  { background: var(--red-light);  color: var(--red);   border: 1px solid #f0b8b3; }
+  .tag-band { background: var(--amber-light); color: var(--amber); border: 1px solid var(--amber-border); }
+  .tag-stem { background: var(--teal-light);  color: var(--teal);  border: 1px solid var(--teal-border); }
+
+  .controls {
+    display: flex; gap: 0.75rem; justify-content: center;
+    margin-bottom: 1rem; flex-wrap: wrap;
+  }
+  .controls button {
+    background: var(--white); border: 1.5px solid var(--border);
+    color: var(--text-muted); padding: 0.55rem 1.2rem; border-radius: 20px;
+    font-family: 'Inter', sans-serif; font-size: 0.78rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; min-height: 44px;
+  }
+  .controls button:hover { border-color: var(--navy); color: var(--navy); background: var(--navy-light); }
+
+  .filter-bar {
+    display: flex; gap: 0.5rem; justify-content: center;
+    margin-bottom: 2rem; flex-wrap: wrap;
+  }
+  .filter-btn {
+    background: var(--white); border: 1.5px solid var(--border);
+    color: var(--text-muted); padding: 0.5rem 1.1rem; border-radius: 20px;
+    font-family: 'Inter', sans-serif; font-size: 0.76rem; font-weight: 500;
+    cursor: pointer; transition: all 0.2s; min-height: 44px;
+  }
+  .filter-btn.active { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .filter-btn:not(.active):hover { border-color: var(--navy-mid); color: var(--navy); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 0.85rem; max-width: 1200px; margin: 0 auto;
+  }
+
+  .add-song-card {
+    background: var(--white); border: 2px dashed var(--border);
+    border-radius: 12px; display: none; align-items: center;
+    justify-content: center; min-height: 68px; cursor: pointer;
+    color: var(--navy-mid); font-size: 0.88rem; font-weight: 600;
+    gap: 0.5rem; transition: all 0.2s;
+  }
+  .add-song-card:hover { border-color: var(--navy); background: var(--navy-light); }
+  body.editing .add-song-card { display: flex; }
+
+  /* Song Card */
+  .song-card {
+    background: var(--white); border: 1.5px solid var(--border);
+    border-radius: 12px; overflow: hidden; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .song-card:not(.editing-card):hover { border-color: var(--navy-mid); box-shadow: 0 2px 12px rgba(43,74,126,0.1); }
+  .song-card.open { border-color: var(--navy); box-shadow: 0 4px 16px rgba(43,74,126,0.12); }
+
+  .song-header {
+    display: flex; align-items: center;
+    padding: 1rem 1.1rem; cursor: pointer; user-select: none;
+    gap: 0.75rem; min-height: 68px;
+  }
+
+  /* Key Badge — left side */
+  .key-badge {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    width: 40px; height: 40px; border-radius: 8px; flex-shrink: 0;
+    background: var(--navy-light); border: 1.5px solid var(--border);
+    transition: all 0.2s;
+  }
+  .key-badge .key-label {
+    font-size: 0.55rem; font-weight: 600; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.06em; line-height: 1;
+    margin-bottom: 1px;
+  }
+  .key-badge .key-value {
+    font-size: 1rem; font-weight: 700; color: var(--navy); line-height: 1;
+  }
+  .key-badge.has-key {
+    background: var(--navy); border-color: var(--navy);
+  }
+  .key-badge.has-key .key-label { color: rgba(255,255,255,0.7); }
+  .key-badge.has-key .key-value { color: var(--white); }
+  .key-badge.no-key .key-value { font-size: 0.65rem; color: var(--text-muted); font-weight: 500; }
+
+  .song-left { display: flex; flex-direction: column; gap: 0.35rem; flex: 1; min-width: 0; }
+  .song-name { font-size: 0.95rem; font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .song-tags-row { display: flex; gap: 0.35rem; flex-wrap: wrap; }
+
+  .volume-row { display: flex; align-items: center; gap: 0.5rem; }
+  .volume-label { font-size: 0.62rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.1em; font-weight: 600; flex-shrink: 0; }
+  .volume-value { font-size: 0.82rem; color: var(--navy-mid); font-weight: 600; flex-shrink: 0; }
+  .volume-bar-wrap { flex: 1; height: 4px; background: var(--navy-light); border-radius: 2px; overflow: hidden; max-width: 80px; }
+  .volume-bar { height: 100%; background: linear-gradient(90deg, var(--navy), var(--navy-mid)); border-radius: 2px; }
+
+  .song-right { display: flex; align-items: center; gap: 0.5rem; flex-shrink: 0; }
+
+  .chevron { color: var(--text-muted); font-size: 0.65rem; transition: transform 0.25s; }
+  .song-card.open .chevron { transform: rotate(180deg); }
+
+  .song-body { max-height: 0; overflow: hidden; transition: max-height 0.3s ease; }
+  .song-card.open .song-body { max-height: 600px; }
+
+  .song-body-inner {
+    padding: 0.8rem 1.1rem 1rem;
+    border-top: 1.5px solid var(--navy-light);
+    background: var(--navy-pale);
+  }
+
+  .note {
+    display: flex; align-items: flex-start; gap: 0.6rem;
+    padding: 0.5rem 0; border-bottom: 1px solid var(--border);
+    font-size: 0.87rem; line-height: 1.5; color: var(--text);
+  }
+  .note:last-child { border-bottom: none; }
+  .note-icon { color: var(--navy-mid); flex-shrink: 0; margin-top: 2px; font-size: 0.8rem; }
+
+
+
+  /* Edit mode */
+  .edit-actions { display: none; gap: 0.4rem; flex-shrink: 0; }
+  body.editing .edit-actions { display: flex; }
+  body.editing .chevron { display: none; }
+  body.editing .song-header { cursor: default; }
+
+  .btn-edit, .btn-delete {
+    border: none; border-radius: 7px; font-family: 'Inter', sans-serif;
+    font-size: 0.72rem; font-weight: 600; cursor: pointer;
+    padding: 0.35rem 0.7rem; min-height: 34px; transition: all 0.15s;
+  }
+  .btn-edit { background: var(--navy-light); color: var(--navy); }
+  .btn-edit:hover { background: var(--navy); color: var(--white); }
+  .btn-delete { background: var(--red-light); color: var(--red); }
+  .btn-delete:hover { background: var(--red); color: var(--white); }
+
+  /* Modal */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(28,45,74,0.5); z-index: 100;
+    align-items: center; justify-content: center; padding: 1rem;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--white); border-radius: 16px;
+    padding: 1.5rem; width: 100%; max-width: 480px;
+    box-shadow: 0 20px 60px rgba(28,45,74,0.2);
+    max-height: 90vh; overflow-y: auto;
+  }
+
+  .modal h2 { font-family: 'Lora', serif; color: var(--navy); font-size: 1.3rem; margin-bottom: 1.25rem; }
+
+  .field { margin-bottom: 1rem; }
+  .field > label {
+    display: block; font-size: 0.72rem; font-weight: 600;
+    color: var(--text-muted); text-transform: uppercase;
+    letter-spacing: 0.08em; margin-bottom: 0.35rem;
+  }
+  .field input[type="text"], .field textarea, .field select {
+    width: 100%; border: 1.5px solid var(--border); border-radius: 8px;
+    padding: 0.6rem 0.8rem; font-family: 'Inter', sans-serif;
+    font-size: 0.9rem; color: var(--text); background: var(--white);
+    transition: border-color 0.2s; outline: none; appearance: none;
+  }
+  .field input[type="text"]:focus,
+  .field textarea:focus,
+  .field select:focus { border-color: var(--navy); }
+  .field textarea { resize: vertical; min-height: 90px; line-height: 1.5; }
+  .field small { display: block; margin-top: 0.3rem; font-size: 0.72rem; color: var(--text-muted); }
+
+  /* Key picker grid */
+  .key-picker {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0.4rem;
+    margin-top: 0.35rem;
+  }
+  .key-option {
+    border: 1.5px solid var(--border); border-radius: 7px;
+    padding: 0.45rem 0.2rem; text-align: center;
+    font-size: 0.82rem; font-weight: 600; color: var(--text-muted);
+    cursor: pointer; transition: all 0.15s; background: var(--white);
+    font-family: 'Inter', sans-serif;
+  }
+  .key-option:hover { border-color: var(--navy-mid); color: var(--navy); background: var(--navy-light); }
+  .key-option.selected { background: var(--navy); border-color: var(--navy); color: var(--white); }
+  .key-option.clear-key { color: var(--text-muted); font-size: 0.72rem; font-weight: 500; }
+  .key-option.clear-key:hover { border-color: var(--red); color: var(--red); background: var(--red-light); }
+
+  .field-label-section { font-size: 0.72rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 0.5rem; display: block; }
+
+  .checkbox-row {
+    display: flex; align-items: center; gap: 0.6rem;
+    padding: 0.65rem 0.8rem; border: 1.5px solid var(--border);
+    border-radius: 8px; cursor: pointer; transition: all 0.2s;
+    margin-bottom: 0.5rem;
+  }
+  .checkbox-row input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; flex-shrink: 0; }
+  .checkbox-row span { font-size: 0.88rem; font-weight: 500; color: var(--text); }
+
+  .checkbox-row.row-sub:hover    { border-color: var(--red);   background: var(--red-light);  }
+  .checkbox-row.row-sub   input  { accent-color: var(--red);   }
+  .checkbox-row.row-band:hover   { border-color: var(--amber); background: var(--amber-light); }
+  .checkbox-row.row-band  input  { accent-color: var(--amber); }
+  .checkbox-row.row-stem:hover   { border-color: var(--teal);  background: var(--teal-light);  }
+  .checkbox-row.row-stem  input  { accent-color: var(--teal);  }
+
+
+  .modal-btns {
+    display: flex; gap: 0.6rem; justify-content: flex-end; margin-top: 1.25rem;
+  }
+  .btn-cancel {
+    background: var(--navy-light); color: var(--navy); border: none;
+    border-radius: 8px; padding: 0.6rem 1.2rem; font-family: 'Inter', sans-serif;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 44px;
+  }
+  .btn-save {
+    background: var(--navy); color: var(--white); border: none;
+    border-radius: 8px; padding: 0.6rem 1.4rem; font-family: 'Inter', sans-serif;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 44px;
+    transition: background 0.2s;
+  }
+  .btn-save:hover { background: var(--navy-mid); }
+
+  .confirm-overlay {
+    display: none; position: fixed; inset: 0;
+    background: rgba(28,45,74,0.5); z-index: 200;
+    align-items: center; justify-content: center; padding: 1rem;
+  }
+  .confirm-overlay.open { display: flex; }
+  .confirm-box {
+    background: var(--white); border-radius: 14px; padding: 1.5rem;
+    width: 100%; max-width: 340px; text-align: center;
+    box-shadow: 0 20px 60px rgba(28,45,74,0.2);
+  }
+  .confirm-box p { font-size: 0.95rem; color: var(--text); margin-bottom: 1.2rem; line-height: 1.5; }
+  .confirm-box strong { color: var(--navy); }
+  .confirm-btns { display: flex; gap: 0.6rem; justify-content: center; }
+  .btn-confirm-delete {
+    background: var(--red); color: var(--white); border: none;
+    border-radius: 8px; padding: 0.6rem 1.2rem; font-family: 'Inter', sans-serif;
+    font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 44px;
+  }
+
+  .hidden { display: none; }
+
+  @media (min-width: 768px) {
+    body { padding: 2.5rem 2rem 4rem; }
+    .song-name { font-size: 1rem; }
+    .note { font-size: 0.9rem; }
+    .song-header { padding: 1.1rem 1.3rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Stem Cheat Sheet</h1>
+  <p>Choir Songs · Tap any song to expand notes</p>
+  <button class="edit-mode-toggle" id="editToggle" onclick="toggleEditMode()">✎ Edit</button>
+</header>
+
+<div class="legend">
+  <span><span class="tag tag-sub">✕ Sub Cuts Out</span></span>
+  <span><span class="tag tag-band">♪ Band Only</span></span>
+  <span><span class="tag tag-stem">◈ Stem Only</span></span>
+</div>
+
+<div class="controls">
+  <button onclick="expandAll()">Expand All</button>
+  <button onclick="collapseAll()">Collapse All</button>
+</div>
+
+<div class="filter-bar">
+  <button class="filter-btn active" onclick="filter('all', this)">All Songs</button>
+  <button class="filter-btn" onclick="filter('sub', this)">✕ Sub Cuts Out</button>
+  <button class="filter-btn" onclick="filter('band', this)">♪ Band Only</button>
+  <button class="filter-btn" onclick="filter('stem', this)">◈ Stem Only</button>
+</div>
+
+<div class="grid" id="grid">
+  <div class="add-song-card" onclick="openModal()">＋ Add New Song</div>
+</div>
+
+<!-- Edit / Add Modal -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <h2 id="modalTitle">Add Song</h2>
+
+    <div class="field">
+      <label>Song Name</label>
+      <input type="text" id="inputName" placeholder="e.g. How Great Thou Art">
+    </div>
+
+    <div class="field">
+      <label>Stem Volume</label>
+      <input type="text" id="inputVolume" placeholder="e.g. 60% or 40% ~ 60%">
+    </div>
+
+    <div class="field">
+      <label>Key</label>
+      <div class="key-picker" id="keyPicker"></div>
+    </div>
+
+    <div class="field">
+      <span class="field-label-section">Labels</span>
+      <label class="checkbox-row row-sub">
+        <input type="checkbox" id="inputSub">
+        <span><span class="tag tag-sub">✕ Sub Cuts Out</span></span>
+      </label>
+      <label class="checkbox-row row-band">
+        <input type="checkbox" id="inputBand">
+        <span><span class="tag tag-band">♪ Band Only</span></span>
+      </label>
+      <label class="checkbox-row row-stem">
+        <input type="checkbox" id="inputStemOnly">
+        <span><span class="tag tag-stem">◈ Stem Only</span></span>
+      </label>
+
+    </div>
+
+    <div class="field">
+      <label>Notes</label>
+      <textarea id="inputNotes" placeholder="One note per line&#10;e.g. Keep Piano Stem in&#10;30% at Big Parts"></textarea>
+      <small>Enter each note on its own line</small>
+    </div>
+
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-save" onclick="saveSong()">Save Song</button>
+    </div>
+  </div>
+</div>
+
+<!-- Confirm Delete -->
+<div class="confirm-overlay" id="confirmOverlay">
+  <div class="confirm-box">
+    <p>Remove <strong id="confirmSongName"></strong> from the list?</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-delete" onclick="confirmDelete()">Remove</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const KEYS = ['A', 'A♭', 'B', 'B♭', 'C', 'C#', 'D', 'D♭', 'E', 'E♭', 'F', 'F#', 'G', 'G♭'];
+
+const DEFAULT_SONGS = [
+  { name: "Because of Jesus", volume: "25%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Synth – 60%", "E-Guitar – 30%", "Brass – 90%"] },
+  { name: "Christ Is Risen, He's Risen Indeed", volume: "60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Push Drums throughout"] },
+  { name: "Christus Victor (Amen)", volume: "60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Great is His Faithfulness", volume: "30% → 70%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Piano' Stem in"] },
+  { name: "I Got Saved", volume: "30%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Horns at 50%"] },
+  { name: "I Know A Name", volume: "30% ~ 40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep Piano Stem in"] },
+  { name: "I Trust in God", volume: "65%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Strings' Stem in"] },
+  { name: "I'm Amazed", volume: "40%", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Is He Worthy", volume: "40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["30% at Big Parts", "Stem Only"] },
+  { name: "Love of God", volume: "70%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "My King is Known by Love", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "On the Banks of the Promised Land", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Redeemer", volume: "50% – 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Say Amen", volume: "70%", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: ["Drums play on top"] },
+  { name: "Son of Suffering", volume: "70% / 40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Speak to the Mountain", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Thank You Jesus", volume: "50% ~ 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Piano' Stem in"] },
+  { name: "The Resurrection", volume: "30% – 40%", key: "", sub: false, band: false, stemOnly: true, nostem: false, notes: [] },
+  { name: "This Blood", volume: "—", key: "", sub: false, band: false, stemOnly: false, nostem: true, notes: [] },
+  { name: "We Will Remember", volume: "70%", key: "", sub: false, band: false, stemOnly: true, nostem: false, notes: [] },
+  { name: "What He's Done", volume: "70% / 80% on Big", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: [] },
+  { name: "Who You Say I Am", volume: "50% ~ 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] }
+];
+
+let songs = [];
+try {
+  const saved = localStorage.getItem('stemCheatSheet_v3');
+  songs = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_SONGS));
+} catch(e) {
+  songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+}
+
+let editingIndex = null;
+let deleteIndex = null;
+let isEditing = false;
+let currentFilter = 'all';
+let selectedKey = '';
+
+function save() {
+  try { localStorage.setItem('stemCheatSheet_v3', JSON.stringify(songs)); } catch(e) {}
+}
+
+function parseVolume(v) {
+  if (!v || v === '—') return 0;
+  const m = v.match(/(\d+)/);
+  return m ? parseInt(m[1]) : 0;
+}
+
+function sortSongs() {
+  songs.sort((a, b) => a.name.localeCompare(b.name));
+}
+
+function buildTagsHTML(song) {
+  let html = '';
+  if (song.sub)      html += `<span class="tag tag-sub">✕ Sub Cuts Out</span>`;
+  if (song.band)     html += `<span class="tag tag-band">♪ Band Only</span>`;
+  if (song.stemOnly) html += `<span class="tag tag-stem">◈ Stem Only</span>`;
+  return html;
+}
+
+function buildKeyBadge(key) {
+  if (key) {
+    return `<div class="key-badge has-key">
+      <span class="key-label">Key</span>
+      <span class="key-value">${key}</span>
+    </div>`;
+  }
+  return `<div class="key-badge no-key">
+    <span class="key-label">Key</span>
+    <span class="key-value">—</span>
+  </div>`;
+}
+
+function buildKeyPicker(currentKey) {
+  const picker = document.getElementById('keyPicker');
+  picker.innerHTML = '';
+
+  // Clear option
+  const clearEl = document.createElement('button');
+  clearEl.type = 'button';
+  clearEl.className = 'key-option clear-key' + (currentKey === '' ? ' selected' : '');
+  clearEl.textContent = 'None';
+  clearEl.onclick = () => selectKey('');
+  picker.appendChild(clearEl);
+
+  KEYS.forEach(k => {
+    const el = document.createElement('button');
+    el.type = 'button';
+    el.className = 'key-option' + (currentKey === k ? ' selected' : '');
+    el.textContent = k;
+    el.onclick = () => selectKey(k);
+    picker.appendChild(el);
+  });
+}
+
+function selectKey(k) {
+  selectedKey = k;
+  document.querySelectorAll('.key-option').forEach(el => {
+    el.classList.toggle('selected',
+      (k === '' && el.classList.contains('clear-key')) ||
+      (k !== '' && el.textContent === k)
+    );
+  });
+}
+
+function renderSongs() {
+  const grid = document.getElementById('grid');
+  const addBtn = grid.querySelector('.add-song-card');
+  grid.innerHTML = '';
+  grid.appendChild(addBtn);
+
+  let list = songs;
+  if (currentFilter === 'sub')  list = songs.filter(s => s.sub);
+  else if (currentFilter === 'band') list = songs.filter(s => s.band);
+  else if (currentFilter === 'stem') list = songs.filter(s => s.stemOnly);
+
+  list.forEach(song => {
+    const idx = songs.indexOf(song);
+    const pct = parseVolume(song.volume);
+    const volBar = (song.volume && song.volume !== '—')
+      ? `<div class="volume-bar-wrap"><div class="volume-bar" style="width:${pct}%"></div></div>` : '';
+
+    const tagsHTML = buildTagsHTML(song);
+    const hasTags = song.sub || song.band || song.stemOnly;
+    const keyBadgeHTML = buildKeyBadge(song.key || '');
+
+    const notesHTML = song.notes.map(n =>
+      `<div class="note"><span class="note-icon">→</span><span>${n}</span></div>`
+    ).join('');
+    const hasBody = song.notes.length > 0;
+
+    const card = document.createElement('div');
+    card.className = 'song-card';
+    card.dataset.idx = idx;
+    card.innerHTML = `
+      <div class="song-header" onclick="handleCardClick(this.parentElement)">
+        ${keyBadgeHTML}
+        <div class="song-left">
+          <span class="song-name">${song.name}</span>
+          ${hasTags ? `<div class="song-tags-row">${tagsHTML}</div>` : ''}
+          <div class="volume-row">
+            <span class="volume-label">Stem Vol:</span>
+            <span class="volume-value">${song.volume || '—'}</span>
+            ${volBar}
+          </div>
+        </div>
+        <div class="song-right">
+          ${hasBody && !isEditing ? '<span class="chevron">▼</span>' : ''}
+          <div class="edit-actions">
+            <button class="btn-edit" onclick="event.stopPropagation(); openModal(${idx})">Edit</button>
+            <button class="btn-delete" onclick="event.stopPropagation(); askDelete(${idx})">Remove</button>
+          </div>
+        </div>
+      </div>
+      ${hasBody ? `<div class="song-body"><div class="song-body-inner">${notesHTML}</div></div>` : ''}
+    `;
+    grid.insertBefore(card, addBtn);
+  });
+}
+
+function handleCardClick(card) {
+  if (isEditing) return;
+  if (!card.querySelector('.song-body')) return;
+  card.classList.toggle('open');
+}
+
+function toggleEditMode() {
+  isEditing = !isEditing;
+  document.body.classList.toggle('editing', isEditing);
+  document.getElementById('editToggle').classList.toggle('active', isEditing);
+  document.getElementById('editToggle').textContent = isEditing ? '✓ Done' : '✎ Edit';
+  document.querySelectorAll('.song-card.open').forEach(c => c.classList.remove('open'));
+  renderSongs();
+}
+
+function openModal(idx = null) {
+  editingIndex = idx;
+  document.getElementById('modalTitle').textContent = idx === null ? 'Add Song' : 'Edit Song';
+
+  if (idx !== null) {
+    const s = songs[idx];
+    document.getElementById('inputName').value = s.name;
+    document.getElementById('inputVolume').value = s.volume === '—' ? '' : s.volume;
+    document.getElementById('inputSub').checked = s.sub;
+    document.getElementById('inputBand').checked = s.band;
+    document.getElementById('inputStemOnly').checked = s.stemOnly;
+
+    document.getElementById('inputNotes').value = s.notes.join('\n');
+    selectedKey = s.key || '';
+  } else {
+    document.getElementById('inputName').value = '';
+    document.getElementById('inputVolume').value = '';
+    document.getElementById('inputSub').checked = false;
+    document.getElementById('inputBand').checked = false;
+    document.getElementById('inputStemOnly').checked = false;
+
+    document.getElementById('inputNotes').value = '';
+    selectedKey = '';
+  }
+
+  buildKeyPicker(selectedKey);
+  document.getElementById('modalOverlay').classList.add('open');
+  setTimeout(() => document.getElementById('inputName').focus(), 100);
+}
+
+function closeModal() {
+  document.getElementById('modalOverlay').classList.remove('open');
+  editingIndex = null;
+}
+
+function saveSong() {
+  const name = document.getElementById('inputName').value.trim();
+  if (!name) { alert('Please enter a song name.'); return; }
+
+  const vol = document.getElementById('inputVolume').value.trim();
+  const song = {
+    name,
+    volume: vol || '—',
+    key: selectedKey,
+    sub: document.getElementById('inputSub').checked,
+    band: document.getElementById('inputBand').checked,
+    stemOnly: document.getElementById('inputStemOnly').checked,
+
+    notes: document.getElementById('inputNotes').value.split('\n').map(n => n.trim()).filter(n => n.length > 0)
+  };
+
+  if (editingIndex !== null) {
+    songs[editingIndex] = song;
+  } else {
+    songs.push(song);
+  }
+
+  sortSongs();
+  save();
+  closeModal();
+  renderSongs();
+}
+
+function askDelete(idx) {
+  deleteIndex = idx;
+  document.getElementById('confirmSongName').textContent = songs[idx].name;
+  document.getElementById('confirmOverlay').classList.add('open');
+}
+
+function closeConfirm() {
+  document.getElementById('confirmOverlay').classList.remove('open');
+  deleteIndex = null;
+}
+
+function confirmDelete() {
+  if (deleteIndex !== null) { songs.splice(deleteIndex, 1); save(); renderSongs(); }
+  closeConfirm();
+}
+
+function expandAll() {
+  document.querySelectorAll('.song-card').forEach(c => {
+    if (c.querySelector('.song-body') && !isEditing) c.classList.add('open');
+  });
+}
+
+function collapseAll() {
+  document.querySelectorAll('.song-card').forEach(c => c.classList.remove('open'));
+}
+
+function filter(type, btn) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  currentFilter = type;
+  renderSongs();
+}
+
+document.getElementById('modalOverlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+
+sortSongs();
+renderSongs();
+</script>
+</body>
+</html>
