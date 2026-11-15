@@ -329,6 +329,17 @@
     font-size: 0.85rem; font-weight: 600; cursor: pointer; min-height: 44px;
   }
 
+  .sync-status {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    margin-top: 0.75rem; padding: 0.25rem 0.75rem; border-radius: 20px;
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.02em;
+    background: var(--white); border: 1.5px solid var(--border); color: var(--text-muted);
+  }
+  .sync-status::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+  .sync-status.online  { color: #2a7a52; border-color: #a8d9bc; background: #e6f4ee; }
+  .sync-status.pending { color: var(--text-muted); }
+  .sync-status.offline { color: var(--amber); border-color: var(--amber-border); background: var(--amber-light); }
+
   .hidden { display: none; }
 
   @media (min-width: 768px) {
@@ -344,6 +355,7 @@
 <header>
   <h1>Stem Cheat Sheet</h1>
   <p>Choir Songs · Tap any song to expand notes</p>
+  <div id="syncStatus" class="sync-status pending">Connecting…</div>
   <button class="edit-mode-toggle" id="editToggle" onclick="toggleEditMode()">✎ Edit</button>
 </header>
 
@@ -433,36 +445,60 @@
   </div>
 </div>
 
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
 <script>
 const KEYS = ['A', 'A♭', 'B', 'B♭', 'C', 'C#', 'D', 'D♭', 'E', 'E♭', 'F', 'F#', 'G', 'G♭'];
 
 const DEFAULT_SONGS = [
-  { name: "Because of Jesus", volume: "25%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Synth – 60%", "E-Guitar – 30%", "Brass – 90%"] },
-  { name: "Christ Is Risen, He's Risen Indeed", volume: "60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Push Drums throughout"] },
-  { name: "Christus Victor (Amen)", volume: "60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Great is His Faithfulness", volume: "30% → 70%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Piano' Stem in"] },
-  { name: "I Got Saved", volume: "30%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Horns at 50%"] },
-  { name: "I Know A Name", volume: "30% ~ 40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep Piano Stem in"] },
-  { name: "I Trust in God", volume: "65%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Strings' Stem in"] },
-  { name: "I'm Amazed", volume: "40%", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Is He Worthy", volume: "40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["30% at Big Parts", "Stem Only"] },
-  { name: "Love of God", volume: "70%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "My King is Known by Love", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "On the Banks of the Promised Land", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Redeemer", volume: "50% – 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Say Amen", volume: "70%", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: ["Drums play on top"] },
-  { name: "Son of Suffering", volume: "70% / 40%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Speak to the Mountain", volume: "50%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Thank You Jesus", volume: "50% ~ 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: ["Keep 'Piano' Stem in"] },
-  { name: "The Resurrection", volume: "30% – 40%", key: "", sub: false, band: false, stemOnly: true, nostem: false, notes: [] },
-  { name: "This Blood", volume: "—", key: "", sub: false, band: false, stemOnly: false, nostem: true, notes: [] },
-  { name: "We Will Remember", volume: "70%", key: "", sub: false, band: false, stemOnly: true, nostem: false, notes: [] },
-  { name: "What He's Done", volume: "70% / 80% on Big", key: "", sub: true, band: false, stemOnly: false, nostem: false, notes: [] },
-  { name: "Who You Say I Am", volume: "50% ~ 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] }
+  {"name": "Because of Bethlehem", "volume": "30%", "key": "D", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "Because of Jesus", "volume": "25%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Synth – 60%", "E-Guitar – 30%", "Brass – 90%"]},
+  {"name": "Christ Is Risen, He's Risen Indeed", "volume": "60%", "key": "A", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums Stem Out", "Take Piano Stem Out", "Take Strings Stem Out", "No Dynamic Click"]},
+  {"name": "Christmas Day", "volume": "40%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "Christus Victor (Amen)", "volume": "60%", "key": "E♭", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums Stem Out", "Take Piano Stem Out"]},
+  {"name": "Goodness of God", "volume": "—", "key": "A♭", "sub": false, "band": true, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "Great is His Faithfulness", "volume": "30%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Keep 'Piano' Stem in", "Take Drums Stem Out"]},
+  {"name": "His Mercy is More", "volume": "40%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums out", "Percussion stem set to 50%"]},
+  {"name": "How Saved I Am", "volume": "30%", "key": "D♭", "sub": false, "band": false, "stemOnly": true, "nostem": false, "notes": []},
+  {"name": "I Got Saved", "volume": "30%", "key": "C", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Horns at 50%", "Piano stem out", "Drums stem out", "Choir stem out"]},
+  {"name": "I Know A Name", "volume": "30% ~ 40%", "key": "B♭", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Keep Piano Stem in", "At Bridge mute BGVs then add back in at Chorus"]},
+  {"name": "I'm Amazed", "volume": "40%", "key": "F", "sub": true, "band": false, "stemOnly": true, "nostem": false, "notes": ["Live Drums play on top"]},
+  {"name": "Is He Worthy", "volume": "20%", "key": "C", "sub": false, "band": false, "stemOnly": true, "nostem": false, "notes": ["Take ‘Drums’ Stem Out"]},
+  {"name": "Love of God", "volume": "70%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums Stem Out", "Take Piano Stem Out", "Take Bass Stem Out", "Percussion 1 Stem - 90%", "Percussion 2 Stem - 80%"]},
+  {"name": "My King is Known by Love", "volume": "50%", "key": "G", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Piano Stem Out", "Take Drums Stem Out", "Take Choir Stem Out"]},
+  {"name": "None But Jesus", "volume": "30%", "key": "C", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums Stem out", "Take EG Rake Stem out", "Perc Stem at 50%"]},
+  {"name": "On the Banks of the Promised Land", "volume": "50%", "key": "B", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums Stem Out", "Take Piano Stem Out", "Perk Stem - 90%", "Brass Stem - 80%"]},
+  {"name": "Psalm 34(Taste and See)", "volume": "20%", "key": "D", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "Redeemer", "volume": "50% ~ 60%", "key": "F", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Piano Stem Out", "Dynamic Click On"]},
+  {"name": "Say Amen", "volume": "70%", "key": "F", "sub": true, "band": false, "stemOnly": true, "nostem": false, "notes": ["Live Drums play on top"]},
+  {"name": "Son of Suffering", "volume": "60%", "key": "B♭", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Piano Stem out", "Take Drums Stem out", "Take El Git stem out"]},
+  {"name": "Speak to the Mountain", "volume": "40%", "key": "G", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Piano stem out", "Take Drums stem out", "Elec Gtr - 80%"]},
+  {"name": "Thank You Jesus For The Blood", "volume": "50% ~ 60%", "key": "A", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Keep 'Piano' Stem in", "Take Drums stem out"]},
+  {"name": "The Half Hasn’t Been Told", "volume": "—", "key": "A♭", "sub": false, "band": true, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "The Resurrection", "volume": "30% ~ 40%", "key": "A", "sub": true, "band": false, "stemOnly": true, "nostem": false, "notes": ["Live Drums play on top"]},
+  {"name": "This Blood", "volume": "—", "key": "G", "sub": false, "band": true, "stemOnly": false, "nostem": false, "notes": []},
+  {"name": "Trust in God", "volume": "65%", "key": "C", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["Keep 'Strings' Stem in", "Take Piano stem out", "Take Drums stem out"]},
+  {"name": "We Will Remember", "volume": "70%", "key": "D♭", "sub": false, "band": false, "stemOnly": true, "nostem": false, "notes": []},
+  {"name": "What He's Done", "volume": "80%", "key": "C", "sub": true, "band": false, "stemOnly": false, "nostem": false, "notes": ["Take Drums stem out", "Keep Piano stem in"]},
+  {"name": "Who You Say I Am", "volume": "50% ~ 60%", "key": "G", "sub": false, "band": false, "stemOnly": false, "nostem": false, "notes": ["No dynamic click", "Mute Cues"]}
 ];
+
+// ── Cloud sync (Firebase Realtime Database) ──
+const firebaseConfig = {
+  apiKey: "AIzaSyDGkmg-UvArV76m7-RHX1ZM7Qe7WXzc-Wg",
+  authDomain: "stem-cheat-sheet.firebaseapp.com",
+  databaseURL: "https://stem-cheat-sheet-default-rtdb.firebaseio.com",
+  projectId: "stem-cheat-sheet",
+  storageBucket: "stem-cheat-sheet.firebasestorage.app",
+  messagingSenderId: "737035856284",
+  appId: "1:737035856284:web:2f353ed6b500d3b1600059"
+};
+const SONGS_PATH = 'stemSheet/songs';
+const CACHE_KEY = 'stemCheatSheet_cloudCache';
 
 // Normalize a song so data from older versions or backups always has every field
 function normalizeSong(s) {
+  s = s || {};
   return {
     name: String(s.name || '').trim(),
     volume: s.volume ? String(s.volume) : '—',
@@ -475,40 +511,113 @@ function normalizeSong(s) {
   };
 }
 
-// Load saved songs. Checks older storage keys too, so a library saved by an
-// earlier version of this file is carried forward instead of being lost.
+function withLocalIds(list) {
+  return list.map((s, i) => Object.assign({ id: 'local-' + i }, normalizeSong(s))).filter(s => s.name);
+}
+
+// Until the cloud answers, show the last copy this device saw, so the page
+// still works if the Wi-Fi is down during a service.
 let songs = null;
-for (const storageKey of ['stemCheatSheet_v3', 'stemCheatSheet_v2', 'stemCheatSheet']) {
+for (const storageKey of [CACHE_KEY, 'stemCheatSheet_v3', 'stemCheatSheet_v2', 'stemCheatSheet']) {
   try {
     const saved = localStorage.getItem(storageKey);
     if (saved) {
       const parsed = JSON.parse(saved);
-      if (Array.isArray(parsed) && parsed.length) {
-        songs = parsed.map(normalizeSong).filter(s => s.name);
-        break;
-      }
+      if (Array.isArray(parsed) && parsed.length) { songs = withLocalIds(parsed); break; }
     }
-  } catch(e) {}
+  } catch (e) {}
 }
-if (!songs) songs = DEFAULT_SONGS.map(normalizeSong);
+if (!songs) songs = withLocalIds(DEFAULT_SONGS);
 
-let editingIndex = null;
-let deleteIndex = null;
+let songsRef = null;
+let cloudReady = false;   // true once the cloud list has loaded at least once
+let isOnline = false;
+let seedTried = false;
+
+let editingId = null;
+let deleteId = null;
 let isEditing = false;
 let currentFilter = 'all';
 let selectedKey = '';
 
-function save() {
-  try { localStorage.setItem('stemCheatSheet_v3', JSON.stringify(songs)); } catch(e) {}
+function cacheSongs() {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(songs.map(({ id, ...rest }) => rest))); } catch (e) {}
+}
+
+function setStatus() {
+  const el = document.getElementById('syncStatus');
+  if (!el) return;
+  let cls, text;
+  if (!cloudReady && !songsRef) { cls = 'offline'; text = 'Offline · showing saved copy'; }
+  else if (!cloudReady)         { cls = 'pending'; text = 'Connecting…'; }
+  else if (isOnline)            { cls = 'online';  text = 'Synced'; }
+  else                          { cls = 'offline'; text = 'Offline · changes will sync when back online'; }
+  el.className = 'sync-status ' + cls;
+  el.textContent = text;
+}
+
+function songsToMap(list) {
+  const map = {};
+  list.forEach(s => { map[songsRef.push().key] = normalizeSong(s); });
+  return map;
+}
+
+function startCloud() {
+  try {
+    if (typeof firebase === 'undefined') throw new Error('Firebase did not load');
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    songsRef = db.ref(SONGS_PATH);
+    setStatus();
+
+    db.ref('.info/connected').on('value', snap => { isOnline = snap.val() === true; setStatus(); });
+
+    songsRef.on('value', snap => {
+      const val = snap.val();
+      if (val === null) {
+        // Brand-new database: fill it once with the starting library.
+        // A transaction makes sure two devices can't both fill it.
+        if (!seedTried) {
+          seedTried = true;
+          songsRef.transaction(cur => (cur === null ? songsToMap(DEFAULT_SONGS) : undefined));
+        }
+        return;
+      }
+      songs = Object.keys(val).map(id => Object.assign({ id }, normalizeSong(val[id]))).filter(s => s.name);
+      cloudReady = true;
+      sortSongs();
+      cacheSongs();
+      renderSongs();
+      setStatus();
+    }, err => {
+      console.error(err);
+      songsRef = null;
+      setStatus();
+      alert('Could not load songs from the cloud. Check the Firebase database rules.');
+    });
+  } catch (e) {
+    console.error(e);
+    songsRef = null;
+    setStatus();
+  }
+}
+
+function canEdit() {
+  if (songsRef && cloudReady) return true;
+  alert(songsRef ? 'Still connecting to the cloud. Try again in a moment.'
+                 : 'Editing needs an internet connection. Reconnect and reload the page.');
+  return false;
 }
 
 function escapeHTML(str) {
   return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+function findSong(id) { return songs.find(s => s.id === id); }
+
 // ── Backup & Restore ──
 async function exportSongs() {
-  const data = JSON.stringify(songs, null, 2);
+  const data = JSON.stringify(songs.map(({ id, ...rest }) => rest), null, 2);
   const date = new Date().toISOString().slice(0, 10);
   const fileName = `stem-cheat-sheet-backup-${date}.json`;
 
@@ -520,7 +629,7 @@ async function exportSongs() {
       return;
     }
   } catch (e) {
-    if (e && e.name === 'AbortError') return; // user closed the share sheet
+    if (e && e.name === 'AbortError') return;
   }
 
   // Computers: download the file
@@ -537,7 +646,6 @@ async function exportSongs() {
     return;
   } catch (e) {}
 
-  // Last resort: copy the backup text to the clipboard
   try {
     await navigator.clipboard.writeText(data);
     alert('Backup copied to the clipboard. Paste it into a note or message to save it.');
@@ -549,6 +657,7 @@ async function exportSongs() {
 function importSongs(input) {
   const file = input.files && input.files[0];
   if (!file) return;
+  if (!canEdit()) { input.value = ''; return; }
   const reader = new FileReader();
   reader.onload = () => {
     try {
@@ -556,12 +665,10 @@ function importSongs(input) {
       if (!Array.isArray(parsed)) throw new Error('not a list');
       const incoming = parsed.map(normalizeSong).filter(s => s.name);
       if (!incoming.length) throw new Error('empty');
-      if (!confirm(`Replace the current ${songs.length} songs with the ${incoming.length} songs in this backup?`)) return;
-      songs = incoming;
-      sortSongs();
-      save();
-      renderSongs();
-      alert(`Restored ${incoming.length} songs.`);
+      if (!confirm(`Replace the current ${songs.length} songs with the ${incoming.length} songs in this backup? This changes it for everyone.`)) return;
+      songsRef.set(songsToMap(incoming))
+        .then(() => alert(`Restored ${incoming.length} songs.`))
+        .catch(() => alert('Restore failed. Check your connection and try again.'));
     } catch (e) {
       alert('That file is not a Stem Cheat Sheet backup.');
     } finally {
@@ -574,7 +681,7 @@ function importSongs(input) {
 function parseVolume(v) {
   if (!v || v === '—') return 0;
   const m = v.match(/(\d+)/);
-  return m ? parseInt(m[1]) : 0;
+  return m ? Math.min(100, parseInt(m[1])) : 0;
 }
 
 function sortSongs() {
@@ -606,7 +713,6 @@ function buildKeyPicker(currentKey) {
   const picker = document.getElementById('keyPicker');
   picker.innerHTML = '';
 
-  // Clear option
   const clearEl = document.createElement('button');
   clearEl.type = 'button';
   clearEl.className = 'key-option clear-key' + (currentKey === '' ? ' selected' : '');
@@ -637,6 +743,7 @@ function selectKey(k) {
 function renderSongs() {
   const grid = document.getElementById('grid');
   const addBtn = grid.querySelector('.add-song-card');
+  const openIds = new Set([...grid.querySelectorAll('.song-card.open')].map(c => c.dataset.id));
   grid.innerHTML = '';
   grid.appendChild(addBtn);
 
@@ -646,7 +753,6 @@ function renderSongs() {
   else if (currentFilter === 'stem') list = songs.filter(s => s.stemOnly);
 
   list.forEach(song => {
-    const idx = songs.indexOf(song);
     const pct = parseVolume(song.volume);
     const volBar = (song.volume && song.volume !== '—')
       ? `<div class="volume-bar-wrap"><div class="volume-bar" style="width:${pct}%"></div></div>` : '';
@@ -661,8 +767,8 @@ function renderSongs() {
     const hasBody = song.notes.length > 0;
 
     const card = document.createElement('div');
-    card.className = 'song-card';
-    card.dataset.idx = idx;
+    card.className = 'song-card' + (openIds.has(song.id) && !isEditing ? ' open' : '');
+    card.dataset.id = song.id;
     card.innerHTML = `
       <div class="song-header" onclick="handleCardClick(this.parentElement)">
         ${keyBadgeHTML}
@@ -678,8 +784,8 @@ function renderSongs() {
         <div class="song-right">
           ${hasBody && !isEditing ? '<span class="chevron">▼</span>' : ''}
           <div class="edit-actions">
-            <button class="btn-edit" onclick="event.stopPropagation(); openModal(${idx})">Edit</button>
-            <button class="btn-delete" onclick="event.stopPropagation(); askDelete(${idx})">Remove</button>
+            <button class="btn-edit" onclick="event.stopPropagation(); openModal(this.closest('.song-card').dataset.id)">Edit</button>
+            <button class="btn-delete" onclick="event.stopPropagation(); askDelete(this.closest('.song-card').dataset.id)">Remove</button>
           </div>
         </div>
       </div>
@@ -696,6 +802,7 @@ function handleCardClick(card) {
 }
 
 function toggleEditMode() {
+  if (!isEditing && !canEdit()) return;
   isEditing = !isEditing;
   document.body.classList.toggle('editing', isEditing);
   document.getElementById('editToggle').classList.toggle('active', isEditing);
@@ -704,30 +811,19 @@ function toggleEditMode() {
   renderSongs();
 }
 
-function openModal(idx = null) {
-  editingIndex = idx;
-  document.getElementById('modalTitle').textContent = idx === null ? 'Add Song' : 'Edit Song';
+function openModal(id = null) {
+  if (!canEdit()) return;
+  const s = id ? findSong(id) : null;
+  editingId = s ? s.id : null;
+  document.getElementById('modalTitle').textContent = s ? 'Edit Song' : 'Add Song';
 
-  if (idx !== null) {
-    const s = songs[idx];
-    document.getElementById('inputName').value = s.name;
-    document.getElementById('inputVolume').value = s.volume === '—' ? '' : s.volume;
-    document.getElementById('inputSub').checked = s.sub;
-    document.getElementById('inputBand').checked = s.band;
-    document.getElementById('inputStemOnly').checked = s.stemOnly;
-
-    document.getElementById('inputNotes').value = s.notes.join('\n');
-    selectedKey = s.key || '';
-  } else {
-    document.getElementById('inputName').value = '';
-    document.getElementById('inputVolume').value = '';
-    document.getElementById('inputSub').checked = false;
-    document.getElementById('inputBand').checked = false;
-    document.getElementById('inputStemOnly').checked = false;
-
-    document.getElementById('inputNotes').value = '';
-    selectedKey = '';
-  }
+  document.getElementById('inputName').value = s ? s.name : '';
+  document.getElementById('inputVolume').value = s && s.volume !== '—' ? s.volume : '';
+  document.getElementById('inputSub').checked = s ? s.sub : false;
+  document.getElementById('inputBand').checked = s ? s.band : false;
+  document.getElementById('inputStemOnly').checked = s ? s.stemOnly : false;
+  document.getElementById('inputNotes').value = s ? s.notes.join('\n') : '';
+  selectedKey = s ? (s.key || '') : '';
 
   buildKeyPicker(selectedKey);
   document.getElementById('modalOverlay').classList.add('open');
@@ -736,50 +832,48 @@ function openModal(idx = null) {
 
 function closeModal() {
   document.getElementById('modalOverlay').classList.remove('open');
-  editingIndex = null;
+  editingId = null;
 }
 
 function saveSong() {
   const name = document.getElementById('inputName').value.trim();
   if (!name) { alert('Please enter a song name.'); return; }
+  if (!canEdit()) return;
 
-  const vol = document.getElementById('inputVolume').value.trim();
-  const song = {
+  const existing = editingId ? findSong(editingId) : null;
+  const song = normalizeSong({
     name,
-    volume: vol || '—',
+    volume: document.getElementById('inputVolume').value.trim(),
     key: selectedKey,
     sub: document.getElementById('inputSub').checked,
     band: document.getElementById('inputBand').checked,
     stemOnly: document.getElementById('inputStemOnly').checked,
-
+    nostem: existing ? existing.nostem : false,
     notes: document.getElementById('inputNotes').value.split('\n').map(n => n.trim()).filter(n => n.length > 0)
-  };
+  });
 
-  if (editingIndex !== null) {
-    songs[editingIndex] = song;
-  } else {
-    songs.push(song);
-  }
-
-  sortSongs();
-  save();
+  const write = editingId ? songsRef.child(editingId).set(song) : songsRef.push(song);
+  Promise.resolve(write).catch(() => alert('Could not save. Check your connection and try again.'));
   closeModal();
-  renderSongs();
 }
 
-function askDelete(idx) {
-  deleteIndex = idx;
-  document.getElementById('confirmSongName').textContent = songs[idx].name;
+function askDelete(id) {
+  const s = findSong(id);
+  if (!s || !canEdit()) return;
+  deleteId = id;
+  document.getElementById('confirmSongName').textContent = s.name;
   document.getElementById('confirmOverlay').classList.add('open');
 }
 
 function closeConfirm() {
   document.getElementById('confirmOverlay').classList.remove('open');
-  deleteIndex = null;
+  deleteId = null;
 }
 
 function confirmDelete() {
-  if (deleteIndex !== null) { songs.splice(deleteIndex, 1); save(); renderSongs(); }
+  if (deleteId && songsRef) {
+    songsRef.child(deleteId).remove().catch(() => alert('Could not remove. Check your connection and try again.'));
+  }
   closeConfirm();
 }
 
@@ -805,8 +899,9 @@ document.getElementById('modalOverlay').addEventListener('click', function(e) {
 });
 
 sortSongs();
-save();
 renderSongs();
+setStatus();
+startCloud();
 </script>
 </body>
 </html>
