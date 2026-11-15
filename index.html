@@ -356,6 +356,9 @@
 <div class="controls">
   <button onclick="expandAll()">Expand All</button>
   <button onclick="collapseAll()">Collapse All</button>
+  <button onclick="exportSongs()">⬇ Backup Songs</button>
+  <button onclick="document.getElementById('importFile').click()">⬆ Restore Backup</button>
+  <input type="file" id="importFile" accept=".json,.txt,application/json,text/plain" style="display:none" onchange="importSongs(this)">
 </div>
 
 <div class="filter-bar">
@@ -458,13 +461,36 @@ const DEFAULT_SONGS = [
   { name: "Who You Say I Am", volume: "50% ~ 60%", key: "", sub: false, band: false, stemOnly: false, nostem: false, notes: [] }
 ];
 
-let songs = [];
-try {
-  const saved = localStorage.getItem('stemCheatSheet_v3');
-  songs = saved ? JSON.parse(saved) : JSON.parse(JSON.stringify(DEFAULT_SONGS));
-} catch(e) {
-  songs = JSON.parse(JSON.stringify(DEFAULT_SONGS));
+// Normalize a song so data from older versions or backups always has every field
+function normalizeSong(s) {
+  return {
+    name: String(s.name || '').trim(),
+    volume: s.volume ? String(s.volume) : '—',
+    key: s.key ? String(s.key) : '',
+    sub: !!s.sub,
+    band: !!s.band,
+    stemOnly: !!s.stemOnly,
+    nostem: !!s.nostem,
+    notes: Array.isArray(s.notes) ? s.notes.map(n => String(n)).filter(n => n.trim()) : []
+  };
 }
+
+// Load saved songs. Checks older storage keys too, so a library saved by an
+// earlier version of this file is carried forward instead of being lost.
+let songs = null;
+for (const storageKey of ['stemCheatSheet_v3', 'stemCheatSheet_v2', 'stemCheatSheet']) {
+  try {
+    const saved = localStorage.getItem(storageKey);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (Array.isArray(parsed) && parsed.length) {
+        songs = parsed.map(normalizeSong).filter(s => s.name);
+        break;
+      }
+    }
+  } catch(e) {}
+}
+if (!songs) songs = DEFAULT_SONGS.map(normalizeSong);
 
 let editingIndex = null;
 let deleteIndex = null;
@@ -474,6 +500,75 @@ let selectedKey = '';
 
 function save() {
   try { localStorage.setItem('stemCheatSheet_v3', JSON.stringify(songs)); } catch(e) {}
+}
+
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+// ── Backup & Restore ──
+async function exportSongs() {
+  const data = JSON.stringify(songs, null, 2);
+  const date = new Date().toISOString().slice(0, 10);
+  const fileName = `stem-cheat-sheet-backup-${date}.json`;
+
+  // iPad / iPhone: open the share sheet (AirDrop, Messages, Mail, Save to Files)
+  try {
+    const file = new File([data], fileName, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Stem Cheat Sheet Backup' });
+      return;
+    }
+  } catch (e) {
+    if (e && e.name === 'AbortError') return; // user closed the share sheet
+  }
+
+  // Computers: download the file
+  try {
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    return;
+  } catch (e) {}
+
+  // Last resort: copy the backup text to the clipboard
+  try {
+    await navigator.clipboard.writeText(data);
+    alert('Backup copied to the clipboard. Paste it into a note or message to save it.');
+  } catch (e) {
+    alert('Backup could not be saved on this device.');
+  }
+}
+
+function importSongs(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    try {
+      const parsed = JSON.parse(reader.result);
+      if (!Array.isArray(parsed)) throw new Error('not a list');
+      const incoming = parsed.map(normalizeSong).filter(s => s.name);
+      if (!incoming.length) throw new Error('empty');
+      if (!confirm(`Replace the current ${songs.length} songs with the ${incoming.length} songs in this backup?`)) return;
+      songs = incoming;
+      sortSongs();
+      save();
+      renderSongs();
+      alert(`Restored ${incoming.length} songs.`);
+    } catch (e) {
+      alert('That file is not a Stem Cheat Sheet backup.');
+    } finally {
+      input.value = '';
+    }
+  };
+  reader.readAsText(file);
 }
 
 function parseVolume(v) {
@@ -498,7 +593,7 @@ function buildKeyBadge(key) {
   if (key) {
     return `<div class="key-badge has-key">
       <span class="key-label">Key</span>
-      <span class="key-value">${key}</span>
+      <span class="key-value">${escapeHTML(key)}</span>
     </div>`;
   }
   return `<div class="key-badge no-key">
@@ -561,7 +656,7 @@ function renderSongs() {
     const keyBadgeHTML = buildKeyBadge(song.key || '');
 
     const notesHTML = song.notes.map(n =>
-      `<div class="note"><span class="note-icon">→</span><span>${n}</span></div>`
+      `<div class="note"><span class="note-icon">→</span><span>${escapeHTML(n)}</span></div>`
     ).join('');
     const hasBody = song.notes.length > 0;
 
@@ -572,11 +667,11 @@ function renderSongs() {
       <div class="song-header" onclick="handleCardClick(this.parentElement)">
         ${keyBadgeHTML}
         <div class="song-left">
-          <span class="song-name">${song.name}</span>
+          <span class="song-name">${escapeHTML(song.name)}</span>
           ${hasTags ? `<div class="song-tags-row">${tagsHTML}</div>` : ''}
           <div class="volume-row">
             <span class="volume-label">Stem Vol:</span>
-            <span class="volume-value">${song.volume || '—'}</span>
+            <span class="volume-value">${escapeHTML(song.volume || '—')}</span>
             ${volBar}
           </div>
         </div>
@@ -710,6 +805,7 @@ document.getElementById('modalOverlay').addEventListener('click', function(e) {
 });
 
 sortSongs();
+save();
 renderSongs();
 </script>
 </body>
